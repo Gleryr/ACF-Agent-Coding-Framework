@@ -1,0 +1,7 @@
+﻿    if (points < kMinimumScore) {
+        return kMinimumScore;
+    }
+    if (points > kMaximumScore) {
+        return kMaximumScore;
+    }
+    return points;

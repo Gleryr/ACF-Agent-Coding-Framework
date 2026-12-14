@@ -1,0 +1,200 @@
+{
+  "schema_version": "0.1",
+  "id": "SCORE-01",
+  "title": "Bound an integer score",
+  "revision": 1,
+  "context": {
+    "project": "Score example",
+    "baseline": "Score currently returns its input directly.",
+    "scope": "Edit the Score function body.",
+    "unchanged": "The function signature and existing range constants retain their definitions."
+  },
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "description": "Return the original value for input from 0 through 100, inclusive."
+    },
+    {
+      "id": "REQ-02",
+      "description": "Clamp input below 0 to 0 and input above 100 to 100."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DEC-01",
+      "question": "How should scores outside the valid range be handled?",
+      "resolution": "Return the nearest endpoint of the existing score range.",
+      "status": "confirmed"
+    }
+  ],
+  "sources": [
+    {
+      "id": "SRC-01",
+      "path": "Score.cpp",
+      "symbol": "Score, kMinimumScore, kMaximumScore",
+      "reuse": "Keep the integer Score entry point and use the range constants already in its translation unit.",
+      "sha256": "958e290e0bff13cb730d91647f12e36bde1a8204ab7b186c2c8dc20a40c51f1a"
+    }
+  ],
+  "modules": [
+    {
+      "id": "MOD-01",
+      "name": "Score",
+      "responsibility": "Compute a bounded integer score.",
+      "dependencies": "C++11 language features only."
+    }
+  ],
+  "classes": [],
+  "functions": [
+    {
+      "id": "FUNC-01",
+      "signature": "int Score(int points)",
+      "file": "Score.cpp",
+      "responsibility": "Return the input constrained to the supported score range.",
+      "preconditions": "Every int value is valid input.",
+      "algorithm": "Use two comparisons against the range constants.",
+      "state": "No mutable state.",
+      "failure": "Each input produces a result.",
+      "permission": "Edit only the Score function body.",
+      "risk": "Boundary comparisons must preserve both endpoint values.",
+      "module": "MOD-01",
+      "operation": "modify",
+      "mode": "constrained",
+      "editable_scope": "function_body",
+      "requirements": [
+        "REQ-01",
+        "REQ-02"
+      ],
+      "sources": [
+        "SRC-01"
+      ],
+      "review": "Reuse the two existing range constants. Every branch returns an int. Exercise both endpoints and each comparison through CTest.",
+      "steps": [
+        {
+          "id": "STEP-01",
+          "action": "Compare input with the lower bound.",
+          "next": [
+            "STEP-02",
+            "STEP-03"
+          ]
+        },
+        {
+          "id": "STEP-02",
+          "action": "Compare input with the upper bound.",
+          "next": [
+            "STEP-04",
+            "STEP-05"
+          ]
+        },
+        {
+          "id": "STEP-03",
+          "action": "Return the lower bound.",
+          "next": []
+        },
+        {
+          "id": "STEP-04",
+          "action": "Return the upper bound.",
+          "next": []
+        },
+        {
+          "id": "STEP-05",
+          "action": "Return the input.",
+          "next": []
+        }
+      ],
+      "checks": [
+        {
+          "id": "CHECK-01",
+          "condition": "points < kMinimumScore",
+          "owner": "Score",
+          "basis": "Scores below the allowed range map to its lower endpoint.",
+          "effect": "Return kMinimumScore."
+        },
+        {
+          "id": "CHECK-02",
+          "condition": "points > kMaximumScore",
+          "owner": "Score",
+          "basis": "Scores above the allowed range map to its upper endpoint.",
+          "effect": "Return kMaximumScore."
+        }
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "id": "UT-01",
+      "ctest": "score_minimum",
+      "given": "An input of 0 points.",
+      "when": "Call Score(0).",
+      "expected": "The result is 0.",
+      "function_id": "FUNC-01"
+    },
+    {
+      "id": "UT-02",
+      "ctest": "score_in_range",
+      "given": "An input of 42 points.",
+      "when": "Call Score(42).",
+      "expected": "The result is 42.",
+      "function_id": "FUNC-01"
+    },
+    {
+      "id": "UT-03",
+      "ctest": "score_maximum",
+      "given": "An input of 100 points.",
+      "when": "Call Score(100).",
+      "expected": "The result is 100.",
+      "function_id": "FUNC-01"
+    },
+    {
+      "id": "UT-04",
+      "ctest": "score_below_range",
+      "given": "An input of -5 points.",
+      "when": "Call Score(-5).",
+      "expected": "The result is 0.",
+      "function_id": "FUNC-01"
+    },
+    {
+      "id": "UT-05",
+      "ctest": "score_above_range",
+      "given": "An input of 123 points.",
+      "when": "Call Score(123).",
+      "expected": "The result is 100.",
+      "function_id": "FUNC-01"
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "expected": "Scores in the inclusive range retain their input value.",
+      "method": "CTest using the bound test cases.",
+      "requirements": [
+        "REQ-01"
+      ],
+      "functions": [
+        "FUNC-01"
+      ],
+      "tests": [
+        "UT-01",
+        "UT-02",
+        "UT-03"
+      ],
+      "mandatory": true
+    },
+    {
+      "id": "AC-02",
+      "expected": "Scores outside the range map to the nearest boundary.",
+      "method": "CTest using the bound test cases.",
+      "requirements": [
+        "REQ-02"
+      ],
+      "functions": [
+        "FUNC-01"
+      ],
+      "tests": [
+        "UT-04",
+        "UT-05"
+      ],
+      "mandatory": true
+    }
+  ]
+}
